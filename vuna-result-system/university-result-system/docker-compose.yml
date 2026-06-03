@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+  # ── PostgreSQL Databases ──────────────────────────────────
+  auth_db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_secret_2026
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  result_db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: result_db
+      POSTGRES_USER: result_user
+      POSTGRES_PASSWORD: result_secret_2026
+    volumes:
+      - result_db_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  # ── Auth Service (handles Authentication + User Management) ──
+  auth_service:
+    build: ./auth_service
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py seed_data &&
+             python manage.py collectstatic --noinput &&
+             gunicorn auth_service.wsgi:application --bind 0.0.0.0:8001 --workers 3"
+    volumes:
+      - ./auth_service:/app
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgres://auth_user:auth_secret_2026@auth_db:5432/auth_db
+      - SECRET_KEY=django-insecure-auth-change-in-production-x9k2m
+      - JWT_SECRET_KEY=shared-jwt-secret-key-change-in-production-7h3s
+      - DEBUG=True
+    depends_on:
+      - auth_db
+    networks:
+      - backend
+
+  # ── Result Management Service ─────────────────────────────
+  result_service:
+    build: ./result_service
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py seed_courses &&
+             python manage.py collectstatic --noinput &&
+             gunicorn result_service.wsgi:application --bind 0.0.0.0:8002 --workers 3"
+    volumes:
+      - ./result_service:/app
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=postgres://result_user:result_secret_2026@result_db:5432/result_db
+      - SECRET_KEY=django-insecure-result-change-in-production-p4q8
+      - JWT_SECRET_KEY=shared-jwt-secret-key-change-in-production-7h3s
+      - AUTH_SERVICE_URL=http://auth_service:8001
+      - DEBUG=True
+    depends_on:
+      - result_db
+      - auth_service
+    networks:
+      - backend
+
+  # ── Notification Service ──────────────────────────────────
+  notification_service:
+    build: ./notification_service
+    command: >
+      sh -c "python manage.py migrate &&
+             gunicorn notification_service.wsgi:application --bind 0.0.0.0:8003 --workers 2"
+    volumes:
+      - ./notification_service:/app
+    ports:
+      - "8003:8003"
+    environment:
+      - SECRET_KEY=django-insecure-notif-change-in-production-z6w1
+      - JWT_SECRET_KEY=shared-jwt-secret-key-change-in-production-7h3s
+      - DEBUG=True
+    depends_on:
+      - auth_service
+    networks:
+      - backend
+
+  # ── NGINX API Gateway ─────────────────────────────────────
+  api_gateway:
+    image: nginx:1.25-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth_service
+      - result_service
+      - notification_service
+    networks:
+      - backend
+
+volumes:
+  auth_db_data:
+  result_db_data:
+
+networks:
+  backend:
+    driver: bridge

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VUNA Result Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Spline+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0f1f3d; --ink-soft:#27375c; --parchment:#f4efe4; --parchment-2:#ece4d2;
+    --card:#fffdf8; --gold:#b58a3e; --gold-deep:#8c6726; --line:#d9cfba;
+    --good:#1f7a4d; --bad:#a8321f;
+    --shadow:0 18px 50px -22px rgba(15,31,61,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Spline Sans',system-ui,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(181,138,62,.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(15,31,61,.10), transparent 55%),
+      var(--parchment);
+    min-height:100%;-webkit-font-smoothing:antialiased;
+  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.035;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+  .wrap{position:relative;z-index:1}
+  h1,h2,h3,.serif{font-family:'Fraunces',Georgia,serif}
+
+  .login-stage{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .login-card{width:100%;max-width:430px;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;box-shadow:var(--shadow);overflow:hidden;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+  .crest{background:linear-gradient(150deg,var(--ink),var(--ink-soft));color:var(--parchment);
+    padding:34px 34px 28px;position:relative}
+  .crest::after{content:"";position:absolute;left:34px;right:34px;bottom:0;height:3px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  .crest .mark{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;
+    background:rgba(181,138,62,.18);border:1px solid rgba(181,138,62,.45);
+    font-family:'Fraunces',serif;font-weight:700;font-size:22px;color:var(--gold);margin-bottom:16px}
+  .crest h1{font-size:26px;font-weight:600;letter-spacing:.2px}
+  .crest p{opacity:.7;font-size:13.5px;margin-top:4px;letter-spacing:.3px}
+  .login-body{padding:30px 34px 34px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:12px;font-weight:600;letter-spacing:.6px;
+    text-transform:uppercase;color:var(--ink-soft);margin-bottom:7px}
+  .field input,.field select{width:100%;padding:13px 14px;border:1px solid var(--line);
+    border-radius:10px;background:#fffefb;font-size:15px;font-family:inherit;color:var(--ink);
+    transition:border-color .15s, box-shadow .15s}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(181,138,62,.18)}
+  .btn{width:100%;padding:14px;border:none;border-radius:10px;cursor:pointer;
+    background:linear-gradient(180deg,var(--ink-soft),var(--ink));color:var(--parchment);
+    font-family:'Fraunces',serif;font-size:16px;font-weight:600;letter-spacing:.3px;
+    transition:transform .12s, box-shadow .2s;box-shadow:0 10px 24px -12px rgba(15,31,61,.8)}
+  .btn:hover{transform:translateY(-1px)} .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);
+    box-shadow:none;font-family:'Spline Sans';font-weight:600;font-size:14px;padding:11px}
+  .btn.ghost:hover{background:var(--parchment-2)}
+  .btn.danger{background:linear-gradient(180deg,#bb4530,var(--bad))}
+  .error{background:rgba(168,50,31,.08);border:1px solid rgba(168,50,31,.3);color:var(--bad);
+    padding:11px 13px;border-radius:9px;font-size:13.5px;margin-bottom:16px;display:none}
+
+  .app{display:none;min-height:100vh}
+  .topbar{background:linear-gradient(150deg,var(--ink),var(--ink-soft));color:var(--parchment);
+    padding:0 26px;position:sticky;top:0;z-index:5;box-shadow:0 6px 20px -10px rgba(15,31,61,.6)}
+  .topbar-in{max-width:1120px;margin:0 auto;display:flex;align-items:center;
+    justify-content:space-between;height:66px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .mark{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+    background:rgba(181,138,62,.18);border:1px solid rgba(181,138,62,.45);
+    font-family:'Fraunces',serif;font-weight:700;color:var(--gold)}
+  .brand b{font-family:'Fraunces',serif;font-weight:600;font-size:18px}
+  .brand span{display:block;font-size:11px;opacity:.65;letter-spacing:.5px}
+  .who{display:flex;align-items:center;gap:14px}
+  .who .meta{text-align:right;line-height:1.25}
+  .who .meta b{font-size:14px} .who .meta small{opacity:.65;font-size:11.5px}
+  .role-pill{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    padding:5px 11px;border-radius:999px;border:1px solid rgba(181,138,62,.5);
+    background:rgba(181,138,62,.16);color:var(--gold)}
+  .logout{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+    color:var(--parchment);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13px;
+    font-family:inherit;transition:.15s}
+  .logout:hover{background:rgba(255,255,255,.16)}
+
+  .main{max-width:1120px;margin:0 auto;padding:34px 26px 60px}
+  .page-head{margin-bottom:24px;animation:rise .5s both;display:flex;justify-content:space-between;
+    align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .page-head h2{font-size:30px;font-weight:600}
+  .page-head .lede{color:var(--ink-soft);margin-top:6px;font-size:15px;max-width:620px}
+  .head-actions{display:flex;gap:10px}
+  .pill-btn{background:var(--ink);color:var(--parchment);border:none;border-radius:10px;
+    padding:11px 16px;font-family:'Spline Sans';font-weight:600;font-size:13.5px;cursor:pointer;
+    transition:.15s;box-shadow:0 8px 20px -12px rgba(15,31,61,.7);white-space:nowrap}
+  .pill-btn:hover{transform:translateY(-1px)}
+  .pill-btn.alt{background:var(--gold)} .pill-btn.alt:hover{background:var(--gold-deep)}
+
+  .tabs{display:flex;gap:6px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+  .tab{padding:10px 16px;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink-soft);
+    border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
+  .tab:hover{color:var(--ink)}
+  .tab.active{color:var(--ink);border-bottom-color:var(--gold)}
+
+  .stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+  .stat{flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);animation:rise .5s both}
+  .stat .k{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--ink-soft)}
+  .stat .v{font-family:'Fraunces',serif;font-size:32px;font-weight:600;margin-top:6px}
+  .stat .v small{font-size:14px;color:var(--ink-soft);font-family:'Spline Sans'}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);overflow:hidden;animation:rise .55s both;margin-bottom:22px}
+  .panel-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;justify-content:space-between;gap:12px}
+  .panel-head h3{font-size:18px;font-weight:600}
+  .panel-head .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    color:var(--ink-soft);padding:13px 22px;background:var(--parchment-2);border-bottom:1px solid var(--line)}
+  tbody td{padding:13px 22px;border-bottom:1px solid #efe7d6;font-size:14.5px;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr{transition:background .12s} tbody tr:hover{background:#fbf7ee}
+  .code{font-weight:600;color:var(--ink)} .muted{color:var(--ink-soft)}
+  .score{font-variant-numeric:tabular-nums;font-weight:600}
+  .grade{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;
+    font-family:'Fraunces',serif;font-weight:700;font-size:15px}
+  .g-A{background:rgba(31,122,77,.14);color:var(--good)}
+  .g-B{background:rgba(31,90,122,.14);color:#1f5a7a}
+  .g-C{background:rgba(181,138,62,.18);color:var(--gold-deep)}
+  .g-D,.g-E{background:rgba(168,110,31,.16);color:#9a6a1f}
+  .g-F{background:rgba(168,50,31,.14);color:var(--bad)}
+  .row-actions{display:flex;gap:6px;justify-content:flex-end}
+  .icon-btn{border:1px solid var(--line);background:#fffefb;border-radius:8px;padding:6px 10px;
+    cursor:pointer;font-size:12.5px;font-family:inherit;font-weight:600;color:var(--ink-soft);transition:.15s}
+  .icon-btn:hover{border-color:var(--gold);color:var(--gold-deep)}
+  .icon-btn.del:hover{border-color:var(--bad);color:var(--bad)}
+  .badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;letter-spacing:.4px}
+  .badge.on{background:rgba(31,122,77,.14);color:var(--good)}
+  .badge.off{background:rgba(168,50,31,.12);color:var(--bad)}
+  .tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+    padding:4px 9px;border-radius:6px;background:var(--parchment-2);color:var(--ink-soft)}
+
+  .empty{padding:46px 22px;text-align:center;color:var(--ink-soft)}
+  .empty b{display:block;font-family:'Fraunces',serif;font-size:18px;color:var(--ink);margin-bottom:6px}
+  .scope-note{margin-top:6px;font-size:13px;color:var(--ink-soft);background:rgba(15,31,61,.04);
+    border:1px solid var(--line);border-left:3px solid var(--gold);padding:12px 16px;border-radius:0 10px 10px 0}
+  .scope-note b{color:var(--ink)}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(15,31,61,.45);backdrop-filter:blur(3px);
+    display:none;place-items:center;z-index:40;padding:20px}
+  .modal-bg.show{display:grid}
+  .modal{width:100%;max-width:460px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;box-shadow:var(--shadow);overflow:hidden;animation:rise .3s both}
+  .modal-head{padding:20px 24px;border-bottom:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center}
+  .modal-head h3{font-size:19px}
+  .modal-head .x{cursor:pointer;font-size:22px;color:var(--ink-soft);line-height:1;border:none;background:none}
+  .modal-body{padding:22px 24px}
+  .modal-foot{padding:16px 24px 22px;display:flex;gap:10px}
+  .modal-foot .btn{flex:1}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:var(--parchment);padding:12px 20px;border-radius:10px;font-size:14px;
+    opacity:0;pointer-events:none;transition:.3s;z-index:60;box-shadow:var(--shadow);max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.bad{background:var(--bad)} .toast.good{background:var(--good)}
+
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(244,239,228,.35);
+    border-top-color:var(--parchment);border-radius:50%;animation:spin .7s linear infinite;
+    vertical-align:-3px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  footer{max-width:1120px;margin:0 auto;padding:0 26px 40px;color:var(--ink-soft);font-size:12px;text-align:center}
+  @media(max-width:600px){.page-head h2{font-size:24px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="login-stage" id="loginStage">
+    <div class="login-card">
+      <div class="crest">
+      <div class="mark"><img src="./logo.ee99fa95.svg" alt="VUNA" style="width:100%;height:100%;object-fit:contain;border-radius:8px"></div>        <h1>Result Portal</h1>
+        <p>Veritas University, Abuja &middot; Secure Records</p>
+      </div>
+      <div class="login-body">
+        <div class="error" id="loginError"></div>
+        <div class="field">
+          <label for="email">University Email</label>
+          <input id="email" type="email" autocomplete="username" placeholder="name@veritas.edu.ng" />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="passcode" />
+        </div>
+        <button class="btn" id="loginBtn">Sign in</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="app" id="app">
+    <div class="topbar">
+      <div class="topbar-in">
+        <div class="brand">
+        <div class="mark"><img src="./logo.ee99fa95.svg" alt="VUNA" style="width:100%;height:100%;object-fit:contain;border-radius:8px"></div>          <div><b>VUNA Results</b><span>Veritas University, Abuja</span></div>
+        </div>
+        <div class="who">
+          <div class="meta"><b id="userName">&mdash;</b><br><small id="userEmail">&mdash;</small></div>
+          <span class="role-pill" id="rolePill">&mdash;</span>
+          <button class="logout" id="logoutBtn">Sign out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="page-head">
+        <div>
+          <h2 id="greeting">Welcome</h2>
+          <p class="lede" id="lede"></p>
+        </div>
+        <div class="head-actions" id="headActions"></div>
+      </div>
+
+      <div class="tabs" id="tabs"></div>
+      <div class="stats" id="stats"></div>
+      <div id="views"></div>
+      <div class="scope-note" id="scopeNote"></div>
+    </div>
+
+    <footer>
+      The same endpoints serve every role &mdash; what you can see and change is decided by your JWT token's role. That's RBAC.
+    </footer>
+  </div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <div class="modal-head"><h3 id="modalTitle">Form</h3><button class="x" id="modalX">&times;</button></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="modalCancel">Cancel</button>
+        <button class="btn" id="modalSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  const API = "http://localhost";   // NGINX gateway (port 80)
+  let token=null, currentUser=null, activeTab=null, coursesCache=[];
+  const $ = id=>document.getElementById(id);
+
+  function toast(msg,kind){const t=$("toast");t.className="toast show"+(kind?(" "+kind):"");
+    t.textContent=msg;setTimeout(()=>t.classList.remove("show"),2800);}
+
+  async function api(path,{method="GET",body=null}={}){
+    const opt={method,headers:{Authorization:`Bearer ${token}`}};
+    if(body){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(body);}
+    const res=await fetch(API+path,opt);
+    let data={};try{data=await res.json();}catch(e){}
+    if(res.status===401){toast("Session expired — sign in again.","bad");setTimeout(logout,1200);throw new Error("401");}
+    return {res,data};
+  }
+  function apiError(data,fallback){
+    if(!data) return fallback;
+    if(data.errors){
+      if(typeof data.errors==="string")return data.errors;
+      if(data.errors.detail)return data.errors.detail;
+      const k=Object.keys(data.errors)[0];
+      if(k)return `${k}: ${[].concat(data.errors[k]).join(" ")}`;
+    }
+    return data.message||fallback;
+  }
+
+  $("loginBtn").onclick=login;
+  $("password").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+  async function login(){
+    const email=$("email").value.trim(), password=$("password").value;
+    const err=$("loginError");err.style.display="none";
+    const btn=$("loginBtn");
+    if(!email||!password){err.textContent="Enter both email and password.";err.style.display="block";return;}
+    btn.disabled=true;btn.innerHTML='<span class="spin"></span>Signing in…';
+    try{
+      const res=await fetch(`${API}/api/login/`,{method:"POST",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+      const data=await res.json();
+      if(!res.ok||!data.success){err.textContent=apiError(data,"Login failed.");err.style.display="block";return;}
+      token=data.data.tokens.access;currentUser=data.data.user;enterApp();
+    }catch(e){err.textContent="Cannot reach the API. Is the system running on http://localhost?";err.style.display="block";}
+    finally{btn.disabled=false;btn.textContent="Sign in";}
+  }
+
+  function enterApp(){
+    $("loginStage").style.display="none";$("app").style.display="block";
+    const u=currentUser;
+    $("userName").textContent=u.full_name;$("userEmail").textContent=u.email;
+    $("rolePill").textContent=u.role;
+    $("greeting").textContent=`Good to see you, ${u.full_name.split(" ")[0]}.`;
+    buildForRole();
+  }
+
+  function buildForRole(){
+    const role=currentUser.role;
+    const tabs=$("tabs"), head=$("headActions");
+    tabs.innerHTML="";head.innerHTML="";
+
+    if(role==="student"){
+      $("lede").textContent="Your academic record and cumulative GPA for this session.";
+      $("scopeNote").innerHTML="<b>Student view:</b> read-only access to your own results. The API never sends another student's data to your browser.";
+      activeTab="myresults";renderStudent();
+      return;
+    }
+    const tabDefs = role==="lecturer"
+      ? [["results","Results"],["courses","My Courses"]]
+      : [["results","All Results"],["courses","Courses"],["users","Users"]];
+    tabDefs.forEach(([key,label],i)=>{
+      const t=document.createElement("div");t.className="tab"+(i===0?" active":"");
+      t.textContent=label;t.onclick=()=>{activeTab=key;
+        [...tabs.children].forEach(c=>c.classList.remove("active"));t.classList.add("active");routeTab();};
+      tabs.appendChild(t);
+    });
+    if(role==="lecturer"){
+      $("lede").textContent="Manage results and courses assigned to you.";
+      $("scopeNote").innerHTML="<b>Lecturer view:</b> you can upload and edit results for courses you teach. Deleting results and managing users is admin-only.";
+    }else{
+      $("lede").textContent="Full administrative control over results, courses, and user accounts.";
+      $("scopeNote").innerHTML="<b>Admin view:</b> unrestricted create / edit / delete on every record.";
+    }
+    activeTab="results";routeTab();
+  }
+
+  function routeTab(){
+    if(activeTab==="results")renderResults();
+    else if(activeTab==="courses")renderCourses();
+    else if(activeTab==="users")renderUsers();
+    else if(activeTab==="myresults")renderStudent();
+  }
+
+  function setStats(items){
+    const host=$("stats");host.innerHTML="";
+    items.forEach(([k,v],i)=>{const d=document.createElement("div");d.className="stat";
+      d.style.animationDelay=(i*60)+"ms";d.innerHTML=`<div class="k">${k}</div><div class="v">${v}</div>`;host.appendChild(d);});
+  }
+  function panel(title,sub,inner){return `<div class="panel"><div class="panel-head"><div><h3>${title}</h3>
+    <div class="sub">${sub||""}</div></div></div>${inner}</div>`;}
+  function emptyBox(t,m){return `<div class="empty"><b>${t}</b>${m}</div>`;}
+
+  async function renderStudent(){
+    $("views").innerHTML=panel("My Results","Loading…","");
+    try{
+      const {res,data}=await api(`/api/results/student/${currentUser.id}/`);
+      if(!res.ok){$("views").innerHTML=panel("My Results","",emptyBox("Could not load",apiError(data,"Error")));return;}
+      const rows=data.data||[];
+      setStats([["Cumulative GPA",`${data.gpa} <small>/ 5.0</small>`],
+        ["Credit Units",data.total_credit_units],["Courses",rows.length]]);
+      const body=rows.map(r=>`<tr><td class="code">${r.course_code}</td>
+        <td class="muted">${r.course_title}</td><td class="muted">${r.credit_units}</td>
+        <td class="score">${(+r.score).toFixed(1)}</td>
+        <td><span class="grade g-${r.grade}">${r.grade}</span></td></tr>`).join("");
+      const table=rows.length?`<table><thead><tr><th>Course</th><th>Title</th><th>Units</th>
+        <th>Score</th><th>Grade</th></tr></thead><tbody>${body}</tbody></table>`
+        :emptyBox("No results yet","No records for your account.");
+      $("views").innerHTML=panel("My Results",`${rows.length} course(s) · 2025/2026`,table);
+    }catch(e){}
+  }
+
+  async function ensureCourses(){try{const {res,data}=await api(`/api/courses/`);if(res.ok)coursesCache=data.data||[];}catch(e){}}
+
+  async function renderResults(){
+    const isAdmin=currentUser.role==="admin";
+    $("views").innerHTML=panel("Results","Loading…","");
+    try{
+      await ensureCourses();
+      const {res,data}=await api(`/api/results/`);
+      if(!res.ok){$("views").innerHTML=panel("Results","",emptyBox("Could not load",apiError(data,"Error")));return;}
+      const rows=data.data||[];
+      setStats([["Total Results",rows.length],
+        ["Courses",new Set(rows.map(r=>r.course_code)).size],
+        ["Students",new Set(rows.map(r=>r.student_matric)).size]]);
+      const body=rows.map(r=>`<tr>
+        <td class="code">${r.course_code}</td>
+        <td class="muted">${r.student_matric}</td>
+        <td class="score">${(+r.score).toFixed(1)}</td>
+        <td><span class="grade g-${r.grade}">${r.grade}</span></td>
+        <td><div class="row-actions">
+          <button class="icon-btn" onclick="editResult(${r.id},${r.score})">Edit score</button>
+          ${isAdmin?`<button class="icon-btn del" onclick="deleteResult(${r.id})">Delete</button>`:""}
+        </div></td></tr>`).join("");
+      const table=rows.length?`<table><thead><tr><th>Course</th><th>Student</th><th>Score</th>
+        <th>Grade</th><th style="text-align:right">Actions</th></tr></thead><tbody>${body}</tbody></table>`
+        :emptyBox("No results yet","Upload one with the button above.");
+      $("views").innerHTML=panel("Results",`${rows.length} record(s)`,table);
+      $("headActions").innerHTML=`<button class="pill-btn" onclick="uploadResult()">+ Upload result</button>`;
+    }catch(e){}
+  }
+
+  async function renderCourses(){
+    const isAdmin=currentUser.role==="admin";
+    $("views").innerHTML=panel("Courses","Loading…","");
+    try{
+      const {res,data}=await api(`/api/courses/`);
+      if(!res.ok){$("views").innerHTML=panel("Courses","",emptyBox("Could not load",apiError(data,"Error")));return;}
+      coursesCache=data.data||[];
+      setStats([["Courses",coursesCache.length],
+        ["Departments",new Set(coursesCache.map(c=>c.department)).size],
+        ["Credit Units",coursesCache.reduce((a,c)=>a+c.credit_units,0)]]);
+      const body=coursesCache.map(c=>`<tr>
+        <td class="code">${c.code}</td><td class="muted">${c.title}</td>
+        <td><span class="tag">${c.semester}</span></td>
+        <td class="muted">${c.credit_units}</td>
+        <td class="muted">${c.academic_year}</td>
+        <td><div class="row-actions">
+          <button class="icon-btn" onclick="editCourse(${c.id})">Edit</button>
+          ${isAdmin?`<button class="icon-btn del" onclick="deleteCourse(${c.id})">Delete</button>`:""}
+        </div></td></tr>`).join("");
+      const table=coursesCache.length?`<table><thead><tr><th>Code</th><th>Title</th><th>Semester</th>
+        <th>Units</th><th>Year</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody>${body}</tbody></table>`:emptyBox("No courses","Create one with the button above.");
+      $("views").innerHTML=panel("Courses",`${coursesCache.length} course(s)`,table);
+      $("headActions").innerHTML=`<button class="pill-btn alt" onclick="createCourse()">+ New course</button>`;
+    }catch(e){}
+  }
+
+  async function renderUsers(){
+    $("views").innerHTML=panel("Users","Loading…","");$("headActions").innerHTML="";
+    try{
+      const {res,data}=await api(`/api/users/`);
+      if(!res.ok){$("views").innerHTML=panel("Users","",emptyBox("Could not load",apiError(data,"Error")));return;}
+      const rows=data.data||[];
+      setStats([["Total Users",rows.length],
+        ["Students",rows.filter(u=>u.role==="student").length],
+        ["Staff",rows.filter(u=>u.role!=="student").length]]);
+      const body=rows.map(u=>`<tr>
+        <td class="code">${u.first_name} ${u.last_name}</td>
+        <td class="muted">${u.email}</td>
+        <td><span class="tag">${u.role}</span></td>
+        <td class="muted">${u.matric_number||u.staff_id||"—"}</td>
+        <td><span class="badge ${u.is_active?"on":"off"}">${u.is_active?"Active":"Inactive"}</span></td>
+        <td><div class="row-actions">
+          ${u.is_active?`<button class="icon-btn del" onclick="deactivateUser(${u.id},'${(u.first_name+" "+u.last_name).replace(/'/g,"")}')">Deactivate</button>`:`<span class="muted" style="font-size:12.5px">—</span>`}
+        </div></td></tr>`).join("");
+      const table=`<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>ID</th>
+        <th>Status</th><th style="text-align:right">Actions</th></tr></thead><tbody>${body}</tbody></table>`;
+      $("views").innerHTML=panel("User Accounts",`${rows.length} user(s)`,table);
+      $("headActions").innerHTML=`<button class="pill-btn" onclick="registerUser()">+ Register user</button>`;
+    }catch(e){}
+  }
+
+  let modalSaveFn=null;
+  function openModal(title,bodyHtml,onSave,saveLabel,danger){
+    $("modalTitle").textContent=title;$("modalBody").innerHTML=bodyHtml;
+    $("modalSave").textContent=saveLabel||"Save";
+    $("modalSave").className="btn"+(danger?" danger":"");
+    modalSaveFn=onSave;$("modalBg").classList.add("show");
+  }
+  function closeModal(){$("modalBg").classList.remove("show");modalSaveFn=null;}
+  $("modalX").onclick=closeModal;$("modalCancel").onclick=closeModal;
+  $("modalBg").onclick=e=>{if(e.target===$("modalBg"))closeModal();};
+  $("modalSave").onclick=async()=>{if(modalSaveFn)await modalSaveFn();};
+  function field(label,id,attrs,val){return `<div class="field"><label>${label}</label>
+    <input id="${id}" ${attrs||""} value="${val!==undefined?val:""}"/></div>`;}
+  function selectField(label,id,options,val){
+    const opts=options.map(([v,t])=>`<option value="${v}" ${v==val?"selected":""}>${t}</option>`).join("");
+    return `<div class="field"><label>${label}</label><select id="${id}">${opts}</select></div>`;}
+  function courseOptions(){return coursesCache.map(c=>[c.id,`${c.code} — ${c.title}`]);}
+
+  window.uploadResult=()=>{
+    if(!coursesCache.length){toast("No courses available.","bad");return;}
+    openModal("Upload Result",
+      selectField("Course","f_course",courseOptions())+
+      field("Student user ID","f_sid",'type="number" min="1" placeholder="e.g. 1"')+
+      field("Student matric","f_matric",'placeholder="VUG/CSC/22/1001"')+
+      field("Score (0–100)","f_score",'type="number" min="0" max="100" step="0.5" placeholder="78.5"'),
+      async()=>{
+        const body={course:+$("f_course").value,student_id:+$("f_sid").value,
+          student_matric:$("f_matric").value.trim(),score:parseFloat($("f_score").value)};
+        if(!body.student_id||!body.student_matric||isNaN(body.score)){toast("Fill all fields.","bad");return;}
+        const {res,data}=await api(`/api/results/`,{method:"POST",body});
+        if(res.ok){toast("Result uploaded.","good");closeModal();renderResults();}
+        else toast(apiError(data,"Upload failed."),"bad");
+      },"Upload");
+  };
+  window.editResult=(id,score)=>{
+    openModal("Edit Score",field("New score (0–100)","f_score",'type="number" min="0" max="100" step="0.5"',score),
+      async()=>{
+        const v=parseFloat($("f_score").value);if(isNaN(v)){toast("Enter a score.","bad");return;}
+        const {res,data}=await api(`/api/results/${id}/`,{method:"PUT",body:{score:v}});
+        if(res.ok){toast("Score updated — grade recalculated.","good");closeModal();renderResults();}
+        else toast(apiError(data,"Update failed."),"bad");
+      },"Save");
+  };
+  window.deleteResult=(id)=>{
+    openModal("Delete Result","<p style='font-size:14.5px;color:var(--ink-soft)'>This permanently removes the result. Continue?</p>",
+      async()=>{const {res,data}=await api(`/api/results/${id}/`,{method:"DELETE"});
+        if(res.ok){toast("Result deleted.","good");closeModal();renderResults();}
+        else toast(apiError(data,"Delete failed."),"bad");},"Delete",true);
+  };
+
+  window.createCourse=()=>{
+    openModal("New Course",
+      field("Code","c_code",'placeholder="CSC430"')+
+      field("Title","c_title",'placeholder="Distributed Systems"')+
+      `<div class="grid2">`+
+      field("Credit units","c_units",'type="number" min="1" max="6"',3)+
+      selectField("Semester","c_sem",[["first","First"],["second","Second"]])+`</div>`+
+      field("Academic year","c_year",'placeholder="2025/2026"','2025/2026')+
+      field("Department","c_dept",'placeholder="Computer Science"','Computer Science'),
+      async()=>{
+        const body={code:$("c_code").value.trim(),title:$("c_title").value.trim(),
+          credit_units:+$("c_units").value,semester:$("c_sem").value,
+          academic_year:$("c_year").value.trim(),department:$("c_dept").value.trim()};
+        if(currentUser.role==="admin")body.lecturer_id=currentUser.id;
+        if(!body.code||!body.title){toast("Code and title required.","bad");return;}
+        const {res,data}=await api(`/api/courses/`,{method:"POST",body});
+        if(res.ok){toast("Course created.","good");closeModal();renderCourses();}
+        else toast(apiError(data,"Create failed."),"bad");
+      },"Create");
+  };
+  window.editCourse=(id)=>{
+    const c=coursesCache.find(x=>x.id===id);if(!c)return;
+    openModal("Edit Course",
+      field("Title","c_title","",c.title)+
+      `<div class="grid2">`+field("Credit units","c_units",'type="number" min="1" max="6"',c.credit_units)+
+      selectField("Semester","c_sem",[["first","First"],["second","Second"]],c.semester)+`</div>`,
+      async()=>{
+        const body={title:$("c_title").value.trim(),credit_units:+$("c_units").value,semester:$("c_sem").value};
+        const {res,data}=await api(`/api/courses/${id}/`,{method:"PUT",body});
+        if(res.ok){toast("Course updated.","good");closeModal();renderCourses();}
+        else toast(apiError(data,"Update failed."),"bad");
+      },"Save");
+  };
+  window.deleteCourse=(id)=>{
+    openModal("Delete Course","<p style='font-size:14.5px;color:var(--ink-soft)'>Deleting a course also removes its results. Continue?</p>",
+      async()=>{const {res,data}=await api(`/api/courses/${id}/`,{method:"DELETE"});
+        if(res.ok){toast("Course deleted.","good");closeModal();renderCourses();}
+        else toast(apiError(data,"Delete failed (admin only)."),"bad");},"Delete",true);
+  };
+
+  window.registerUser=()=>{
+    openModal("Register User",
+      `<div class="grid2">`+field("First name","u_first")+field("Last name","u_last")+`</div>`+
+      field("Email","u_email",'type="email" placeholder="name@veritas.edu.ng"')+
+      selectField("Role","u_role",[["student","Student"],["lecturer","Lecturer"],["admin","Admin"]])+
+      field("Matric / Staff ID","u_idnum",'placeholder="VUG/CSC/22/2001 or VUNA/STAFF/..."')+
+      `<div class="grid2">`+field("Password","u_pw",'type="password"')+field("Confirm","u_pw2",'type="password"')+`</div>`,
+      async()=>{
+        const role=$("u_role").value, idnum=$("u_idnum").value.trim();
+        const body={email:$("u_email").value.trim(),first_name:$("u_first").value.trim(),
+          last_name:$("u_last").value.trim(),password:$("u_pw").value,password_confirm:$("u_pw2").value,
+          role,department:"Computer Science"};
+        if(role==="student")body.matric_number=idnum; else body.staff_id=idnum;
+        const res=await fetch(`${API}/api/register/`,{method:"POST",
+          headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+        const data=await res.json();
+        if(res.ok){toast("User registered.","good");closeModal();renderUsers();}
+        else toast(apiError(data,"Registration failed."),"bad");
+      },"Register");
+  };
+  window.deactivateUser=(id,name)=>{
+    openModal("Deactivate User",`<p style='font-size:14.5px;color:var(--ink-soft)'>Deactivate <b>${name}</b>? They will no longer be able to log in.</p>`,
+      async()=>{const {res,data}=await api(`/api/users/${id}/`,{method:"DELETE"});
+        if(res.ok){toast("User deactivated.","good");closeModal();renderUsers();}
+        else toast(apiError(data,"Action failed."),"bad");},"Deactivate",true);
+  };
+
+  $("logoutBtn").onclick=logout;
+  function logout(){token=null;currentUser=null;coursesCache=[];
+    $("app").style.display="none";$("loginStage").style.display="grid";
+    $("password").value="";$("stats").innerHTML="";$("views").innerHTML="";
+    $("headActions").innerHTML="";$("tabs").innerHTML="";}
+</script>
+</body>
+</html>
